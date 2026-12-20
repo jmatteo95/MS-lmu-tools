@@ -1,0 +1,69 @@
+<h2 class="sr-only">Interactive model of the LMU LMP2 platform: static ride height and packers set where each axle meets its travel limit or packer, and the resulting suspension position, ride height and rake versus speed, with measured runs overlaid.</h2>
+<style>
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 16px;margin:0 0 10px}
+.g label{font-size:13px;color:var(--text-secondary);display:flex;justify-content:space-between}
+.g label b{font-weight:500;color:var(--text-primary)}
+.runs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.runs button{font-size:12px;padding:4px 10px}
+.runs button.on{border-color:var(--border-accent);color:var(--text-accent)}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:0 0 12px}
+.kpi div{background:var(--surface-1);border-radius:var(--radius);padding:8px 10px}
+.kpi span{display:block;font-size:12px;color:var(--text-secondary)}
+.kpi b{font-size:17px;font-weight:500}
+.leg{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--text-secondary);margin:4px 0}
+.leg i{display:inline-block;width:14px;height:0;border-top:2px solid;vertical-align:middle;margin-right:4px}
+.ch{position:relative;height:210px;margin-bottom:14px}
+</style>
+<div class="runs" id="runs"></div>
+<div class="g">
+<div><label>Front RH setting <b id="fv">42 mm</b></label><input type="range" id="f" min="30" max="46" step="1" value="42"></div>
+<div><label>Rear RH setting <b id="rv">75 mm</b></label><input type="range" id="r" min="55" max="80" step="1" value="75"></div>
+<div><label>Front packer <b id="fpv">0 mm</b></label><input type="range" id="fp" min="0" max="30" step="1" value="0"></div>
+<div><label>Rear packer <b id="rpv">0 mm</b></label><input type="range" id="rp" min="0" max="25" step="1" value="0"></div>
+</div>
+<div class="kpi"><div><span>Front stop at SP</span><b id="k1">-</b></div><div><span>Front first stops at</span><b id="k2">-</b></div><div><span>Rear stop at SP</span><b id="k3">-</b></div><div><span>Rear first stops at</span><b id="k4">-</b></div><div><span>Rake 180 / 294</span><b id="k5">-</b></div></div>
+<div class="leg"><span><i style="border-color:#2a78d6"></i>Front</span><span><i style="border-color:#eb6834"></i>Rear</span><span><i style="border-color:#888780;border-top-style:dashed"></i>Spring only (no stop)</span><span><i style="border-color:#E24B4A;border-top-style:dotted"></i>Travel limit</span><span><i style="border-color:#BA7517;border-top-style:dotted"></i>Packer contact</span><span>● measured (loaded run)</span></div>
+<div class="ch"><canvas id="c1" role="img" aria-label="Suspension position front and rear versus speed">Susp Pos vs speed.</canvas></div>
+<div class="ch"><canvas id="c2" role="img" aria-label="Ride height front and rear versus speed">Ride height vs speed.</canvas></div>
+<div class="ch" style="height:170px"><canvas id="c3" role="img" aria-label="Rake versus speed">Rake vs speed.</canvas></div>
+<p style="font-size:12px;color:var(--text-muted);margin:0">Model fitted to the Road Atlanta back straight, 24 Sep, ±2–3 mm. Front packer contact assumed to follow the rear rule (34.5 − packer), not yet measured. The dip at 200–240 km/h in the measured points is terrain, not setup.</p>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const OV={"JM01":{"set":[42,75,0],"SPF":[[145,4.8],[155,5.0],[165,5.3],[185,5.8],[215,6.6],[225,5.8],[245,9.4],[255,8.9],[265,9.3],[275,9.4],[295,10.1]],"SPR":[[145,11.6],[155,11.9],[165,12.5],[185,13.3],[215,14.4],[225,13.5],[245,19.0],[255,18.0],[265,18.6],[275,18.8],[295,20.1]],"RHF":[[145,38.5],[155,38.2],[165,37.8],[185,36.6],[215,33.9],[225,36.5],[245,26.2],[255,28.6],[265,27.6],[275,28.4],[295,25.6]],"RHR":[[145,54.7],[155,53.9],[165,52.5],[185,51.0],[215,47.9],[225,50.2],[245,33.6],[255,36.3],[265,34.9],[275,34.0],[295,31.6]]},"JM01.1":{"set":[42,70,0],"SPF":[[155,5.5],[165,5.6],[175,5.8],[185,6.0],[225,6.7],[235,6.8],[245,7.8],[255,9.2],[265,9.2],[275,9.5],[295,9.9]],"SPR":[[155,13.0],[165,12.9],[175,13.2],[185,13.5],[225,14.2],[235,14.6],[245,15.8],[255,18.3],[265,18.4],[275,18.7],[295,19.5]],"RHF":[[155,40.1],[165,36.4],[175,36.6],[185,35.9],[225,34.1],[235,34.3],[245,29.8],[255,27.8],[265,28.3],[275,27.0],[295,26.4]],"RHR":[[155,47.8],[165,45.8],[175,45.8],[185,44.9],[225,42.8],[235,43.1],[245,35.3],[255,30.5],[265,30.2],[275,29.2],[295,28.2]]},"JM01.1b":{"set":[42,65,0],"SPF":[[145,4.4],[175,5.7],[185,6.0],[225,6.6],[235,6.7],[245,7.6],[255,9.2],[265,9.1],[275,9.4],[295,9.7]],"SPR":[[145,11.3],[175,13.1],[185,13.6],[225,14.3],[235,14.4],[245,15.7],[255,18.0],[265,18.0],[275,18.3],[295,18.4]],"RHF":[[145,41.9],[175,36.9],[185,36.0],[225,33.3],[235,33.8],[245,30.9],[255,27.9],[265,28.5],[275,27.5],[295,26.8]],"RHR":[[145,49.2],[175,41.3],[185,40.1],[225,37.8],[235,37.3],[245,31.7],[255,27.0],[265,26.9],[275,27.0],[295,26.8]]},"JM01.1c":{"set":[42,60,0],"SPF":[[145,4.4],[165,5.6],[175,5.6],[185,6.0],[225,6.5],[235,6.5],[245,7.4],[255,9.1],[265,9.1],[275,9.6],[285,8.4],[295,9.3]],"SPR":[[145,11.1],[165,12.7],[175,12.8],[185,13.6],[225,14.2],[235,14.1],[245,15.0],[255,15.3],[265,15.3],[275,15.3],[285,15.1],[295,15.3]],"RHF":[[145,42.3],[165,36.7],[175,36.6],[185,36.3],[225,34.7],[235,34.7],[245,30.9],[255,27.6],[265,28.8],[275,27.4],[285,26.3],[295,29.0]],"RHR":[[145,47.8],[165,36.0],[175,37.4],[185,35.8],[225,34.1],[235,33.8],[245,29.6],[255,28.4],[265,28.9],[275,28.6],[285,26.9],[295,31.4]]},"JM01.3":{"set":[42,75,15],"SPF":[[145,4.6],[155,5.0],[165,5.5],[175,5.8],[225,6.7],[235,6.8],[245,8.1],[255,9.4],[265,9.3],[275,9.7],[295,9.6]],"SPR":[[145,11.1],[155,12.2],[165,12.9],[175,13.2],[225,14.7],[235,14.6],[245,16.4],[255,18.4],[265,18.4],[275,18.7],[295,18.8]],"RHF":[[145,39.3],[155,37.5],[165,36.7],[175,35.9],[225,34.4],[235,34.1],[245,29.7],[255,27.3],[265,28.1],[275,26.5],[295,26.0]],"RHR":[[145,56.3],[155,51.9],[165,51.2],[175,50.7],[225,47.8],[235,47.3],[245,38.9],[255,34.8],[265,35.1],[275,34.5],[295,34.5]]},"JM01.2":{"set":[35,75,0],"SPF":[[145,4.9],[155,4.9],[165,5.6],[175,5.8],[185,6.1],[195,6.7],[235,6.8],[245,6.9],[255,7.0],[265,7.0],[275,7.0],[295,7.0]],"SPR":[[145,11.8],[155,12.2],[165,13.1],[175,13.4],[185,13.8],[195,14.5],[235,14.9],[245,16.7],[255,18.7],[265,18.8],[275,19.2],[295,19.4]],"RHF":[[145,32.3],[155,31.8],[165,29.6],[175,29.0],[185,29.0],[195,27.3],[235,27.0],[245,24.9],[255,23.9],[265,24.6],[275,24.6],[295,25.0]],"RHR":[[145,54.6],[155,54.1],[165,50.8],[175,50.3],[185,49.6],[195,46.0],[235,45.9],[245,37.8],[255,34.4],[265,34.0],[275,33.4],[295,33.6]]},"JM01.9":{"set":[35,65,0],"SPF":[[165,5.6],[175,5.9],[185,6.0],[225,6.8],[235,6.8],[245,6.9],[255,6.9],[265,6.9],[275,7.0],[285,7.0],[295,7.0]],"SPR":[[165,13.0],[175,13.3],[185,13.9],[225,14.7],[235,14.6],[245,15.9],[255,18.0],[265,18.1],[275,18.3],[285,18.4],[295,18.1]],"RHF":[[165,29.8],[175,29.0],[185,28.9],[225,27.3],[235,26.9],[245,25.4],[255,24.4],[265,24.8],[275,24.5],[285,27.6],[295,25.2]],"RHR":[[165,40.9],[175,40.4],[185,39.5],[225,37.3],[235,36.9],[245,29.9],[255,26.9],[265,26.6],[275,26.1],[285,29.2],[295,27.7]]},"JM01.9b":{"set":[35,62,0],"SPF":[[145,4.5],[155,5.1],[165,5.6],[175,5.8],[185,6.1],[225,6.7],[235,6.7],[245,6.9],[255,6.9],[265,6.9],[275,7.0],[295,7.0]],"SPR":[[145,11.3],[155,12.2],[165,12.9],[175,13.2],[185,13.8],[225,14.6],[235,14.5],[245,15.5],[255,16.5],[265,16.5],[275,16.5],[295,16.6]],"RHF":[[145,33.6],[155,31.6],[165,30.1],[175,29.8],[185,28.9],[225,27.6],[235,27.2],[245,25.1],[255,24.4],[265,24.8],[275,24.6],[295,25.8]],"RHR":[[145,44.9],[155,40.9],[165,38.3],[175,38.0],[185,36.8],[225,34.6],[235,34.0],[245,30.0],[255,27.3],[265,27.8],[275,27.0],[295,25.9]]}};
+const V=[];for(let v=80;v<=294;v+=2)V.push(v);
+const x2=v=>(v/100)**2;
+const freeR=v=>9.0+1.33*x2(v), freeF=v=>4.2+0.72*x2(v);
+function act(fr,c,lim){let s=fr;if(s>c)s=c+0.25*(s-c);return Math.min(s,lim);}
+function model(F,Rr,fp,rp){const limR=15.5+0.62*(Rr-60), limF=7.1+0.7*(F-35), cR=34.5-rp, cF=34.5-fp;const o={limR,limF,cR,cF,sF:[],sR:[],hF:[],hR:[],rk:[],fF:[],fR:[]};
+ for(const v of V){const a=freeF(v),b=freeR(v),sF=act(a,cF,limF),sR=act(b,cR,limR);const hF=34+1.0*(F-42)-2.0*(sF-6.5)-0.15*(a-sF), hR=50.5+0.95*(Rr-75)-2.8*(sR-13.3)-0.15*(b-sR);
+ o.sF.push(sF);o.sR.push(sR);o.hF.push(hF);o.hR.push(hR);o.rk.push(hR-hF);o.fF.push(a);o.fR.push(b);} return o;}
+const mu=(getComputedStyle(document.documentElement).getPropertyValue('--text-muted')||'').trim()||'#898781',grid='rgba(136,135,128,0.18)';
+function mk(id,yl,ymin,ymax){return new Chart(document.getElementById(id),{type:'line',data:{datasets:[]},options:{responsive:true,maintainAspectRatio:false,animation:false,
+ plugins:{legend:{display:false},tooltip:{mode:'nearest',intersect:false,filter:c=>!!c.dataset.label,callbacks:{title:t=>Math.round(t[0].parsed.x)+' km/h',label:c=>c.dataset.label+': '+(+c.parsed.y).toFixed(1)+' mm'}}},
+ scales:{x:{type:'linear',min:80,max:295,ticks:{color:mu,stepSize:20},grid:{display:false},title:{display:true,text:'Speed (km/h)',color:mu}},y:{min:ymin,max:ymax,ticks:{color:mu},grid:{color:grid},title:{display:true,text:yl,color:mu}}}}});}
+const c1=mk('c1','Susp Pos (mm)',0,26),c2=mk('c2','Ride height (mm)',10,70),c3=mk('c3','Rake R−F (mm)',-5,30);
+let loaded='JM01';
+const L=(label,data,color,extra={})=>Object.assign({label,data:V.map((v,i)=>({x:v,y:data[i]})),borderColor:color,borderWidth:2,pointRadius:0},extra);
+const flat=(val,color)=>({label:'',data:[{x:80,y:val},{x:295,y:val}],borderColor:color,borderDash:[2,3],borderWidth:1.5,pointRadius:0});
+const dots=(label,arr,color)=>({type:'scatter',label,data:arr.map(p=>({x:p[0],y:p[1]})),backgroundColor:color,borderColor:'#fff',borderWidth:1,pointRadius:4});
+function firstStop(s,fr){for(let i=0;i<V.length;i++){if(fr[i]-s[i]>0.3)return V[i]+' km/h';}return 'never';}
+const f=document.getElementById('f'),r=document.getElementById('r'),fp=document.getElementById('fp'),rp=document.getElementById('rp');
+function upd(){const F=+f.value,Rr=+r.value,FP=+fp.value,RP=+rp.value;
+ document.getElementById('fv').textContent=F+' mm';document.getElementById('rv').textContent=Rr+' mm';document.getElementById('fpv').textContent=FP+' mm';document.getElementById('rpv').textContent=RP+' mm';
+ const m=model(F,Rr,FP,RP);const ov=(loaded&&OV[loaded]&&OV[loaded].set.join()===[F,Rr,RP].join()&&FP===0)?OV[loaded]:null;
+ const stF=Math.min(m.limF,m.cF),stR=Math.min(m.limR,m.cR);
+ document.getElementById('k1').textContent=stF.toFixed(1)+(m.cF<m.limF?' (packer)':' (limit)');document.getElementById('k3').textContent=stR.toFixed(1)+(m.cR<m.limR?' (packer)':' (limit)');
+ document.getElementById('k2').textContent=firstStop(m.sF,m.fF);document.getElementById('k4').textContent=firstStop(m.sR,m.fR);
+ const i180=V.indexOf(180);document.getElementById('k5').textContent=m.rk[i180].toFixed(1)+' / '+m.rk[m.rk.length-1].toFixed(1);
+ const extra=[];if(FP>0)extra.push(flat(m.cF,'#BA7517'));if(RP>0)extra.push(flat(m.cR,'#BA7517'));
+ c1.data.datasets=[L('Front',m.sF,'#2a78d6'),L('Rear',m.sR,'#eb6834'),L('',m.fF,'#888780',{borderDash:[5,4],borderWidth:1}),L('',m.fR,'#888780',{borderDash:[5,4],borderWidth:1}),flat(m.limF,'#E24B4A'),flat(m.limR,'#E24B4A'),...extra,...(ov?[dots('Front measured',ov.SPF,'#2a78d6'),dots('Rear measured',ov.SPR,'#eb6834')]:[])];
+ c2.data.datasets=[L('Front RH',m.hF,'#2a78d6'),L('Rear RH',m.hR,'#eb6834'),...(ov?[dots('Front measured',ov.RHF,'#2a78d6'),dots('Rear measured',ov.RHR,'#eb6834')]:[])];
+ let rk=[];if(ov){rk=ov.RHR.map(p=>{const q=ov.RHF.find(z=>z[0]===p[0]);return q?[p[0],+(p[1]-q[1]).toFixed(1)]:null}).filter(Boolean);}
+ c3.data.datasets=[L('Rake',m.rk,'#6250d6'),...(ov?[dots('Rake measured',rk,'#6250d6')]:[])];
+ c1.update();c2.update();c3.update();
+ document.querySelectorAll('#runs button').forEach(b=>b.classList.toggle('on',b.dataset.run===loaded&&!!ov));}
+const rb=document.getElementById('runs');
+Object.keys(OV).forEach(k=>{const b=document.createElement('button');b.textContent=k;b.dataset.run=k;b.onclick=()=>{const s=OV[k].set;f.value=s[0];r.value=s[1];rp.value=s[2];fp.value=0;loaded=k;upd();};rb.appendChild(b);});
+[f,r,fp,rp].forEach(el=>el.addEventListener('input',upd));
+upd();
+</script>
